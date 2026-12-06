@@ -1,13 +1,27 @@
 # Paper Organiser
 
-A Python library for reviewing and organising academic PDF filenames.
+Paper Organiser is a Python library that proposes consistent filenames
+for academic PDFs. Give it a folder of papers and it creates a review
+report so you can check each proposal before renaming anything.
 
-The library extracts text and metadata from PDFs, uses a local Ollama model
-to propose bibliographic information, and checks publication years in a
-separate model pass. Proposals are intended for human review before files
-are renamed.
+The library extracts text and metadata from each PDF and uses a local
+Ollama model to identify the paper and its first author. A separate
+verification pass asks the model to cite source lines for publication-year
+claims. The library checks those references against the extracted text and
+applies rules for choosing the year used in the filename.
 
-## Naming convention
+The folder workflow saves two files alongside your PDFs:
+
+- `paper_organiser_review.html` shows the proposed filenames, the type
+  of date used for each year, and the cited text for you to review.
+- `paper_organiser_results.json` stores the analysis results so you can
+  resume an interrupted run.
+
+Open the HTML report in your browser to review the proposals. When
+you're ready, you can preview the renames and apply them to the files
+you explicitly approve.
+
+## Naming Convention
 
 Filenames follow:
 
@@ -22,6 +36,16 @@ Ivanov_2020_01.pdf
 Ivanov_2020_02.pdf
 ```
 
+The final number distinguishes papers with the same first-author surname
+and year. Paper Organiser processes PDFs in alphabetical order by their
+original filenames, ignoring case, and assigns the lowest available
+number for each surname and year. The number reflects processing order
+and existing reservations. It carries no information about publication
+chronology.
+
+The suffix is padded to at least two digits, from `01` to `99`, and
+continues with `100`, `101`, and so on when needed.
+
 A `~` immediately before `.pdf` marks a paper as read:
 
 ```text
@@ -31,36 +55,94 @@ Ivanov_2020_01~.pdf
 Existing filenames following the convention are skipped. Their order
 numbers remain reserved.
 
-## Requirements
-
-- Python 3.15 or later
-- Ollama running locally with `qwen3:4b-instruct` available for the example
-
-The base installation includes PyMuPDF and Jinja2. When using the
-Python API, you can specify a different Ollama model.
-
 ## Quick start
 
-From the repository root, with a virtual environment active, install
-Paper Organiser:
+### 1. Install Python and Ollama
 
-```bash
-python -m pip install .
+Install [Python 3.15 or later](https://www.python.org/downloads/) and
+[Ollama](https://ollama.com/download), using the instructions for your
+operating system. Ollama runs the language model used to read and
+interpret the text extracted from your PDFs.
+
+### 2. Download Paper Organiser
+
+On the Paper Organiser GitHub page, click **Code → Download ZIP**.
+Extract the ZIP and open the folder containing `README.md` and
+`pyproject.toml`. This is the **Paper Organiser folder**. Your PDFs
+can stay in a separate **papers folder**.
+
+### 3. Open a terminal and install Paper Organiser
+
+On **Windows**, open the Paper Organiser folder in File Explorer, type
+`powershell` in the address bar, and press Enter. In the window that
+opens, run these commands one at a time:
+
+```powershell
+py -3.15 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .
 ```
 
-With Ollama running, replace `/path/to/your/papers` with the folder
-containing your PDFs:
+On **macOS or Linux**, open Terminal and run the following. Replace
+`/path/to/paper-organiser` with the path to the folder you extracted:
 
 ```bash
-python examples/review_folder.py "/path/to/your/papers"
+cd "/path/to/paper-organiser"
+python3.15 -m venv .venv
+./.venv/bin/python -m pip install .
 ```
 
-The example saves a JSON checkpoint and an HTML review report in the
-papers folder. Open the report to inspect the proposed filenames and
-their supporting evidence before approving any renames.
+These commands create a private Python environment for Paper Organiser
+inside `.venv` and install the package there. The `.` at the end of
+the install command means “install from the folder I am in”.
 
-For an editable installation while developing Paper Organiser, use
-`python -m pip install -e .` from the repository root.
+### 4. Start Ollama and download the model
+
+Open Ollama if it is not already running. If you installed Ollama as a
+command-line tool and its service is not running, enter `ollama serve`
+in a separate terminal and leave it open.
+
+In the terminal you used to install Paper Organiser, run:
+
+```text
+ollama pull qwen3:4b-instruct
+```
+
+This downloads the model used by the example. You only need to download
+it once. Leave Ollama running while you use Paper Organiser.
+
+### 5. Analyse your papers
+
+For a first run, you can copy a few PDFs to a separate folder to see
+how the workflow behaves. In the command below, replace the example
+path with your papers folder. Keep the quotation marks, especially if
+the path contains spaces.
+
+**Windows (PowerShell)**
+
+```powershell
+.\.venv\Scripts\python.exe examples\review_folder.py "C:\path\to\your papers"
+```
+
+**macOS or Linux (Terminal)**
+
+```bash
+./.venv/bin/python examples/review_folder.py "/path/to/your papers"
+```
+
+### 6. Open the review report
+
+Open `paper_organiser_review.html` from your papers folder in a web
+browser. It shows the proposed filenames, the source used to select
+each year, and the cited text for review. Check the proposed author
+and year against the paper before approving a rename.
+
+Keep `paper_organiser_results.json` in the same folder. It saves
+progress after each paper. If a run is interrupted, rerun the same
+command to resume from that checkpoint.
+
+This command leaves the original PDF filenames in place. When you are
+ready to apply selected proposals, follow [Review and Rename](#review-and-rename)
+to preview the changes and rename the files you explicitly approve.
 
 ## Analyse a Folder
 
