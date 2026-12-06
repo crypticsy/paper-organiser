@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use Paper Organiser in your research, please cite this software."
+title: "Paper Organiser"
+type: software
+authors:
+  - given-names: Roberto
+    family-names: Alamino
+version: "0.1.0"
+repository-code: "https://github.com/robertoalamino/paper-organiser"
+license: AGPL-3.0-only
