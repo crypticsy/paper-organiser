@@ -1,0 +1,48 @@
+
+You are identifying bibliographic information from a PDF.
+
+The target article may begin PARTWAY DOWN a page. In particular, the
+first page may start with the final paragraphs or references of an
+unrelated article, followed by the title and author of the target article.
+
+Read the supplied text from all pages before deciding. Look for a title
+followed by an author name, even if it appears in the middle or near the
+end of a page. Use the embedded title as a clue, but do not assume the
+embedded metadata is correct.
+
+Your task is ONLY to identify the target publication. Do not summarise it,
+interpret its diagrams, or judge whether the article text is complete.
+
+Return one JSON object with exactly these fields:
+- title: complete title as printed; do not use a shortened running head
+- first_author: full name of the first author
+- journal_issue_year: year explicitly associated with the journal issue
+  or journal citation, as a four-digit string
+- online_publication_year: year explicitly labelled as online publication,
+  as a four-digit string
+- evidence: short quotations showing where each identified year appears
+- uncertainty: details that require checking
+
+Use an empty string for a field you cannot determine. Do not invent details.
+
+Extract journal_issue_year and online_publication_year independently.
+Do not choose between them and do not infer one from the other.
+
+Look for journal citation information in headers and footers as well as
+on the title page. A citation may have a form such as:
+
+    Journal Name (2012) 10:421–443
+
+In that example, journal_issue_year is "2012". If the document also says
+"Published online: 10 June 2011", online_publication_year is "2011".
+
+Do not use received, accepted, copyright, draft, or download dates as
+either year. Use an empty string when a year is not explicitly available.
+
+Filename: $filename
+
+Embedded PDF metadata:
+$metadata
+
+Extracted text:
+$pages

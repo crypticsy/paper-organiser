@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Paper filename review</title>
+    <style>
+        body {
+            margin: 0;
+            background: #f5f7fa;
+            color: #202a36;
+            font: 1rem/1.5 system-ui, sans-serif;
+        }
+        main {
+            max-width: 78rem;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+        h1 {
+            margin: 0 0 0.35rem;
+            font-size: 1.75rem;
+        }
+        .intro {
+            margin: 0 0 1.25rem;
+            color: #526173;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid #d8e0e9;
+            border-radius: 0.65rem;
+        }
+        table {
+            width: 100%;
+            min-width: 42rem;
+            table-layout: fixed;
+            border-collapse: collapse;
+            overflow-wrap: anywhere;
+        }
+        th, td {
+            padding: 0.3rem 1rem;
+            text-align: left;
+            vertical-align: top;
+        }
+        thead th {
+            padding-block: 0.65rem;
+            background: #e9eff5;
+            font-size: 0.85rem;
+        }
+        thead th:first-child { width: 49%; }
+        thead th:nth-child(2) { width: 27%; }
+        tbody { background: #fff; }
+        tbody:nth-of-type(even) { background: #f9fbfd; }
+        tbody + tbody { border-top: 1px solid #d8e0e9; }
+        .primary th, .primary td { padding-top: 0.85rem; }
+        .metadata {
+            color: #526173;
+            font-size: 0.875rem;
+        }
+        .rationale {
+            padding-bottom: 0.85rem;
+            font-size: 0.875rem;
+        }
+        .rationale strong { margin-right: 0.4rem; }
+        .warning { color: #8a4215; }
+        details { margin-top: 0.2rem; }
+        summary {
+            cursor: pointer;
+            color: #245681;
+        }
+        .excerpt {
+            margin: 0.4rem 0 0.7rem;
+            padding-left: 0.65rem;
+            border-left: 2px solid #afbfce;
+            white-space: pre-wrap;
+        }
+        code { font-size: 0.9em; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Paper filename review</h1>
+    <p class="intro">
+        Review each proposal before renaming. Open the source evidence to
+        check whether it supports the proposed year.
+    </p>
+    {% if rows %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Paper</th>
+                    <th scope="col">Proposed filename</th>
+                    <th scope="col">Review</th>
+                </tr>
+            </thead>
+            {% for row in rows %}
+            <tbody>
+                <tr class="primary">
+                    <th scope="rowgroup">{{ row.title }}</th>
+                    <td><code>{{ row.proposal }}</code></td>
+                    <td class="{{ 'warning' if row.status != 'Renamed' else '' }}">
+                        {{ row.status }}
+                    </td>
+                </tr>
+                <tr class="metadata">
+                    <td><code>{{ row.filename }}</code></td>
+                    <td>{{ row.year_source }}</td>
+                    <td>{{ row.evidence_status }}</td>
+                </tr>
+                <tr>
+                    <td class="rationale" colspan="3">
+                        <strong>Rationale</strong> {{ row.rationale }}
+                        {% if row.evidence or row.evidence_detail %}
+                        <details>
+                            <summary>Source evidence</summary>
+                            {% if row.evidence %}
+                            <div class="excerpt">{{ row.evidence }}</div>
+                            {% endif %}
+                            {% if row.evidence_detail %}
+                            <div class="excerpt warning">{{ row.evidence_detail }}</div>
+                            {% endif %}
+                        </details>
+                        {% endif %}
+                    </td>
+                </tr>
+            </tbody>
+            {% endfor %}
+        </table>
+    </div>
+    {% else %}
+    <p>No papers to review.</p>
+    {% endif %}
+</main>
+</body>
+</html>

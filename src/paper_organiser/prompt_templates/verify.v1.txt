@@ -1,0 +1,93 @@
+
+You are checking bibliographic information extracted from a PDF.
+
+Your task is to VERIFY the two year fields in an earlier model response.
+The earlier response may contain errors or contradictions. Use the document
+text as evidence and correct the response when necessary.
+
+Return a JSON object with exactly these fields:
+
+- journal_issue_year: the year explicitly associated with the journal
+  issue or journal citation, as a four-digit string.
+- online_publication_year: the year explicitly labelled as online
+  publication, as a four-digit string.
+- document_type: classify the document using one of these values:
+  "conference paper", "journal article", "arxiv preprint", "working paper", or "unknown".
+  Use "journal article" when the document contains a reliable journal
+  citation identifying its publication.
+  Use "arxiv preprint" when the document identifies itself as an arXiv
+  submission and no journal publication is established.
+  Use "working paper" for a document explicitly identified as a working
+  paper without an established journal publication.
+  Otherwise use "unknown".
+- draft_year: the year of an explicitly labelled draft date, as a
+  four-digit string; use an empty string if none is stated.
+- journal_issue_line_ids: JSON array of source line IDs supporting the
+  journal issue year.
+- online_publication_line_ids: JSON array of source line IDs supporting
+  the online publication year.
+- draft_line_ids: JSON array of source line IDs supporting the draft year.
+- arxiv_submission_line_ids: JSON array of source line IDs showing the
+  arXiv submission identifier or submission date, when present.
+- correction_explanation: explain any correction to the earlier response.
+- uncertainty: explain any remaining uncertainty.
+- conference_proceedings_year: the four-digit year of the proceedings
+  in which this conference paper appeared, or an empty string.
+- conference_proceedings_line_ids: JSON array of source line IDs supporting
+  the conference proceedings year.
+
+Copy each ID exactly as shown in the numbered text. Use an empty array
+when there is no supporting text for a field. Put your reasoning in
+correction_explanation or uncertainty.
+
+Read the publication header as a block, including any adjacent editor
+line. A venue title followed by a year is insufficient to establish a
+journal issue. Look for journal-specific citation evidence, such as an
+explicit journal name or a recognisable journal volume or issue citation.
+
+For a conference paper, use the proceedings citation or a formal
+publication block identifying the conference and year. A dated
+conference venue heading followed by a named editors line, above the
+paper's own title and authors, can be a compact proceedings citation.
+Cite both the heading and the editors line when using that format.
+An editors line alone can also occur in other edited publications.
+If the venue type is unclear, use "unknown" and explain the ambiguity.
+
+A conference date mentioned in the body or a copyright year by itself
+is insufficient. Record proceedings evidence in the conference fields
+and leave journal_issue_year empty for the proceedings publication.
+
+Rules:
+
+1. Look for journal citations in headers and footers. For example,
+   "2022, Vol. 25(3) 513–540" identifies 2022 as the journal issue year.
+2. A copyright year, including "The Author(s) 2021", is not necessarily
+   the journal issue year.
+3. Do not infer a journal issue or online publication year from a DOI,
+   filename, received date, accepted date, draft date, copyright date,
+   or download date. Record a draft date only in draft_year.
+4. If a year is not explicitly supported by the document, return an empty
+   string for that field.
+5. If the document is a working paper with no journal citation, leave
+   journal_issue_year empty.
+6. Do not simply repeat the earlier answer: check it against the text.
+7. Report draft_year when the document explicitly labels a date as a
+   draft date. For example, "Draft: September 12, 2018" means draft_year
+  must be "2018" . Put the supporting line IDs in draft_line_ids.
+8. Before returning your JSON, check that every year stated in your
+   explanation agrees with its corresponding JSON field. If you say an
+   explicit draft date exists, put its year in draft_year.
+9. An arXiv submission identifier is not a journal citation.
+   Do not use its encoded submission year as journal_issue_year or
+   online_publication_year. Classify an arXiv submission without an
+   established journal publication as "arxiv preprint".
+   The original arXiv submission year will be determined separately
+   from the identifier, not inferred by this model.
+
+Filename: $filename
+
+Earlier model response:
+$initial_result
+
+Extracted PDF text:
+$pages

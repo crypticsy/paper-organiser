@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paper-organiser"
+version = "0.1.0"
+description = "Tools for organising academic paper PDFs"
+requires-python = ">=3.15"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
+dependencies = [
+    "pymupdf==1.28.2",
+    "Jinja2>=3.1,<4",
+]
+
+[project.optional-dependencies]
+ocr = ["tesserocr==2.13.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+paper_organiser = ["templates/*.html", "prompt_templates/*.txt"]
