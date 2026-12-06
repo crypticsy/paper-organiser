@@ -94,10 +94,7 @@ class TestSelectiveReanalysis(unittest.TestCase):
 
             # Exactly one PDF should have been reanalysed.
             mocked_analysis.assert_called_once()
-            self.assertEqual(
-                mocked_analysis.call_args.args[0],
-                hardy,
-            )
+            self.assertTrue(mocked_analysis.call_args.args[0].samefile(hardy))
 
             # Both papers must remain in the checkpoint.
             self.assertEqual(len(results), 2)
