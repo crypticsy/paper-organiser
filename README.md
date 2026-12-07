@@ -140,11 +140,19 @@ Keep `paper_organiser_results.json` in the same folder. It saves
 progress after each paper. If a run is interrupted, rerun the same
 command to resume from that checkpoint.
 
-This command leaves the original PDF filenames in place. When you are
-ready to apply selected proposals, follow [Review and Rename](#review-and-rename)
-to preview the changes and rename the files you explicitly approve.
+This command leaves the original PDF filenames in place. To preview
+or apply renames, open a Python script or notebook and follow
+[Analyse a Folder](#analyse-a-folder) through the `analyse_folder()`
+call, using the same papers folder. That call reuses the saved results.
+Then follow [Review and Rename](#review-and-rename).
 
 ## Analyse a Folder
+
+The [Quick start](#quick-start) uses a ready-made script. If you want to
+analyse a folder from your own Python script or notebook, use the example
+below. Replace the example path with the location of your PDFs. The code
+analyses the folder and creates an HTML report of the proposed filenames
+for you to review. It leaves the original filenames in place.
 
 ```python
 from pathlib import Path
@@ -174,69 +182,124 @@ The first run creates these files in the PDF folder:
 - `paper_organiser_results.json` — checkpoint and detailed model responses.
 - `paper_organiser_review.html` — proposals and evidence checks.
 
-The analysis does not rename PDFs. Results are saved after each paper, so
-a later call with the same folder and settings can resume. To retry saved
-analysis failures, pass `retry_failed=True` to `analyse_folder()`.
+Paper Organiser saves the results after analysing each paper. If a run
+is interrupted, rerun the script with the same folder and settings to
+resume. To retry papers whose analysis failed in a previous run, add
+`retry_failed=True` to the `analyse_folder()` call and rerun the script.
 
-To regenerate an existing HTML report explicitly:
+To regenerate and overwrite an existing HTML report, replace the
+`create_review_table()` call in the example with the following and
+rerun the script.
 
 ```python
-create_review_table(results, pdf_directory=folder, overwrite=True)
+report = create_review_table(
+    results,
+    pdf_directory=folder,
+    overwrite=True,
+)
 ```
 
 ## Optional OCR fallback
 
-OCR can help when the PDF's text layer is missing or corrupt. To enable
-it, install the optional dependency from the repository root:
+Paper Organiser first tries to verify the publication year using the text
+available in the PDF. If it cannot establish a usable year, you can enable
+an extra check called optical character recognition (OCR). This reads
+English text from an image of the first page and tries to verify the
+year again. It can help with scanned PDFs whose text is missing or garbled.
 
-```bash
-python -m pip install '.[ocr]'
+### Enable OCR
+
+From the Paper Organiser folder, install the OCR extra using the same
+Python environment you set up in the Quick start.
+
+**Windows (PowerShell)**
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install ".[ocr]"
 ```
 
-Place the English language data file `eng.traineddata` in a directory
-of your choice. Pass the directory to `analyse_folder()`:
+**macOS or Linux (Terminal)**
+
+```bash
+./.venv/bin/python -m pip install ".[ocr]"
+```
+
+Download [`eng.traineddata`](https://github.com/tesseract-ocr/tessdata_fast/raw/refs/heads/main/eng.traineddata).
+This is the English language data file the OCR engine uses to recognise
+text. Save it in a folder of your choice, such as `tessdata`.
+
+In your Python script or notebook, add `ocr_tessdata_path` to the
+`analyse_folder()` call. Give it the path to the **folder containing**
+`eng.traineddata`.
 
 ```python
-from pathlib import Path
-
-from paper_organiser.batch import analyse_folder
-
 results = analyse_folder(
-    Path("/path/to/your/papers"),
+    folder,
+    max_pages=3,
+    model="qwen3:4b-instruct",
+    timeout=120,
     ocr_tessdata_path=Path("/path/to/tessdata"),
 )
 ```
 
-Paper Organiser first tries to verify the year using extracted PDF text.
-If those attempts do not establish a usable year, it uses `tesserocr`
-to read the first page and tries verification again. The Windows setup
-tested for this project used the `tesserocr` wheel without a separate
-`tesseract` command on `PATH`.
+To retry saved analysis or verification failures with OCR enabled, add
+`retry_failed=True` to the `analyse_folder()` call. For a paper marked
+`Publication year needs review`, pass its current filename explicitly,
+for example `reanalyse=["paper.pdf"]`.
 
 ## Review and Rename
 
-Check the first author, year, evidence and proposed filename before
-approving a paper. The evidence comparison checks whether quoted text
-appears in the extracted PDF text; it does not establish that the model's
-interpretation is correct.
+Open the HTML report and check the proposed filenames against the papers.
+For each proposal, review the first author, year, and cited evidence.
+The evidence check confirms that the quoted text appears in the extracted
+PDF text. You still need to judge whether it supports the proposed year.
 
-Preview explicitly approved files:
+### Preview the Renames
+
+In the same Python script or notebook where you ran `analyse_folder()`,
+list only the PDFs you want to **leave unchanged**. Use their current
+filenames, including `.pdf`, as shown in the report. If every proposal
+looks right, use `leave_unchanged = set()`.
+
+The preview includes every proposal from the reviewed results except
+the files you listed. Papers without a proposed filename are skipped
+automatically.
 
 ```python
 from paper_organiser.renaming import rename_approved
 
-approved = ["original filename.pdf"]
+leave_unchanged = {
+    "first incorrect paper.pdf",
+    "second incorrect paper.pdf",
+}
 
-preview = rename_approved(
-    folder,
-    results,
-    approved_filenames=approved,
-)
+candidates = [
+    item["current_filename"]
+    for item in results
+    if item.get("proposed_filename")
+]
 
-print(preview)
+unknown = leave_unchanged.difference(candidates)
+if unknown:
+    raise ValueError(f"No rename proposal for: {', '.join(sorted(unknown))}")
+
+approved = [name for name in candidates if name not in leave_unchanged]
+
+preview = rename_approved(folder, results, approved_filenames=approved)
+print(f"{len(preview)} proposed renames")
+for original, proposed in preview:
+    print(f"{original} -> {proposed}")
 ```
 
-After reviewing the preview, apply the renames:
+If the preview includes a file you want to keep as it is, add its current
+filename to `leave_unchanged` and run the preview again.
+
+### Apply the renames
+
+Once the preview shows exactly the changes you want, run the following
+with the same `folder`, `results`, and `approved` list used for that preview.
+If you analyse the folder again and the proposals change, review a fresh
+preview before applying them.
 
 ```python
 rename_approved(
@@ -247,9 +310,10 @@ rename_approved(
 )
 ```
 
-The function checks source hashes and destination names before applying
-the batch. Completed changes are recorded in
-`paper_organiser_rename_log.csv` in the PDF folder.
+Before renaming, Paper Organiser checks that the source PDFs still match
+the files it analysed and that the destination filenames are available.
+It records completed renames in `paper_organiser_rename_log.csv` in the
+PDF folder.
 
 ## Year selection
 
@@ -269,4 +333,6 @@ review when it has identified an arXiv submission year and found a
 matching arXiv stamp in the PDF. The result retains the status
 `Year verification failed`.
 
-Review the cited evidence and the proposed year before approving a rename.
+If the cited evidence does not support the proposed year or you are
+unsure about it, add the paper’s current filename to `leave_unchanged`
+when following [Review and Rename](#review-and-rename).
